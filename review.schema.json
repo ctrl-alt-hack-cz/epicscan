@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "verdict": {"type": "string", "enum": ["pass", "fail", "uncertain"]},
+    "reason": {"type": "string", "enum": ["both_complete", "missing", "extra", "ambiguous"]}
+  },
+  "required": ["verdict", "reason"],
+  "additionalProperties": false
+}
