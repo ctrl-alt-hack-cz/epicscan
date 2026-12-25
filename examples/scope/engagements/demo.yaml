@@ -1,0 +1,10 @@
+{
+  "engagement_id": "demo", "status": "draft", "phase": 1,
+  "client": {"relationship": "own"},
+  "approval": {"approved_by": "", "approved_on": null},
+  "window": {"start": null, "end": null},
+  "activities_allowed": ["source_code_review"], "backends_allowed": [],
+  "limits": {"max_files": 1},
+  "targets": [{"id": "sample", "type": "source_code",
+               "source": {"kind": "repo_path", "path": "fixtures/smoke"}}]
+}

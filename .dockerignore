@@ -1,0 +1,12 @@
+**
+!epicscan/
+!epicscan/*.py
+!tests/
+!tests/*.py
+!examples/
+!examples/*.py
+!examples/scope/
+!examples/scope/policy.yaml
+!examples/scope/engagements/
+!examples/scope/engagements/demo.yaml
+!review.schema.json

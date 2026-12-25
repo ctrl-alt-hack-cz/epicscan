@@ -1,0 +1,2 @@
+# Intentionally matches only a reserved, non-routable example name.
+^https://example[.]invalid/$

@@ -1,20 +1,46 @@
 # EpicScan
 
-Compare two runs of a small, synthetic regression fixture. Each completed report should have exactly one copy-boundary finding and one format-string finding. Two identical empty reports fail. The checks run locally by default.
+Offline tools for reviewing recorded decisions, checking authorization and comparing two synthetic test reports. Python 3.11 or newer. The example workflow needs no accounts, external services or third-party Python packages.
 
-This release contains the report readers, comparison logic, example generator, review interface and tests. It does not include a scanner, private deployment files or any real reports.
+**Release boundary.** EpicScan consumes reports from an external producer such as [nano-analyzer](https://github.com/weareaisle/nano-analyzer). This repository does not bundle, download or invoke that scanner. The historical producer used a fork. Compatibility with every upstream revision has not been tested. You can run all examples without the producer.
 
 ## Try it
 
-Use Python 3.11 or newer. No packages to install.
+From a clean checkout, run:
 
 ```sh
-python3 -B -m unittest -q
+bash scripts/check.sh
 python3 -B examples/make_pair.py runs
 python3 -B -m epicscan runs/before runs/after
+python3 -B examples/recorded.py > runs/replies.json
+python3 -B -m epicscan.validate runs/before runs/replies.json runs/reviewed
 ```
 
-The example generator creates new directories. Use a fresh parent path for a second example. For a negative test, remove a finding from a disposable example. The reader should reject the inconsistent evidence.
+The example generator creates new directories, so use a fresh path for each run. The optional CLI gate check in the test script deliberately refuses the sample draft. The last command writes validation.json and validation.md under a new directory. Its two decisions are invented examples. Inspect the JSON or view the Markdown with a renderer that disables raw HTML and remote resources. Keep real inputs, logs and outputs out of version control.
+
+## Offline validation
+
+The replay command pairs recorded replies with existing finding IDs. Each reply has a JSON string in `text`, an optional `stop_reason` and optional usage counts. See [the example](examples/recorded.py) and [the schema](epicscan/validate.py). Missing, refused or malformed replies become uncertain. Unknown IDs and ambiguous duplicate IDs are rejected. No code is sent to a provider. Compare IDs against the same immutable input run, since IDs can change across runs.
+
+Use `--candidates rejected` to replay the rejected queue into validation-rejected.json and validation-rejected.md. It includes only INVALID and UNCERTAIN triage rows. Excerpts use the producer's flattened filenames. Mismatching display names are rejected. Older files without display names can be ambiguous. Programmatic callers can supply price data to `replay` for cost accounting. Costs are unknown by default.
+
+## Policy and integrity
+
+```sh
+python3 -B -m epicscan.gate --scope examples/scope --engagement demo --target sample --backend darkbloom
+```
+
+The example refuses with exit 3. An allowed record returns 0. The backend names are legacy record labels. Checking a record never contacts a provider. The example files are JSON, a subset of YAML. For other YAML documents use the optional dependency in requirements-yaml.txt. See the [authorization worksheet](roe/roe-template.md) and [workflow](roe/scoping-workflow.md). Policy checks cannot verify signatures, consent or ownership.
+
+The integrity module checks trusted local files and directory trees. A result with any reported problems must be discarded. The optional provider helpers normalize messages or send a fixed connectivity test through a caller-supplied client. A live health check can incur a charge. Tests use a fake client.
+
+## Offline container
+
+The [Compose example](container/compose.yml) runs with a read-only root, no network and no host mounts. It needs PYTHON_BASE set to a verified local Python image with Python 3.11 or later. The build copies only the offline tools, schema, examples and tests. The loopback-only proxy files under container/egress are separate configuration examples and are not used by Compose.
+
+## Synthetic comparison
+
+Each completed smoke report should contain one copy-boundary finding and one format-string finding. Identical empty reports fail. The [toy C file](fixtures/smoke/smoke.c) contains deliberate errors. Treat it as test data only. It is never compiled or executed by this suite.
 
 ## What is compared
 
@@ -48,7 +74,7 @@ python3 -B -m epicscan runs/before runs/after --openai-model "$OPENAI_MODEL"
 
 The direct adapter sends fixed instructions, the model selection, a decision schema and six integer counts. It does not send source code, paths, titles, reports or credentials in the prompt. Normal API charges may apply. The adapter requests store=false. Check your provider's retention terms. Tests use an in-memory transport.
 
-Exit status 0 means the checks passed, 1 means expectations were missed, and 2 means invalid evidence, arguments or review errors.
+The comparison command exits with 0 for success, 1 for missed expectations and 2 for invalid evidence, argument or review errors.
 
 ## License
 

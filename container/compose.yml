@@ -1,0 +1,17 @@
+services:
+  offline:
+    build:
+      context: ..
+      dockerfile: container/Dockerfile
+      args:
+        PYTHON_BASE: ${PYTHON_BASE:?provide a verified local Python base}
+      network: none
+    network_mode: none
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 512m
+    tmpfs:
+      - /tmp:size=64m,mode=1777,noexec,nosuid

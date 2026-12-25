@@ -1,3 +1,10 @@
-The original EpicScan regression code in this distribution uses the MIT License.
-The separate nano-analyzer project by Aisle Inc. (copyright 2026) is licensed
-under Apache-2.0. Its scanner is not bundled or relicensed here.
+EpicScan's original code in this distribution uses the MIT License.
+
+External project: nano-analyzer
+Copyright (c) 2026 Aisle Inc.
+SPDX-License-Identifier: Apache-2.0
+https://github.com/weareaisle/nano-analyzer
+
+This project reads report files. No nano-analyzer code is included, installed
+or relicensed here. The external producer and any modifications retain their
+own license and notices. No upstream endorsement is implied.

@@ -5,3 +5,14 @@ __pycache__/
 runs/
 results/
 review.json
+scope/
+!examples/scope/
+examples/scope/*
+!examples/scope/policy.yaml
+!examples/scope/engagements/
+examples/scope/engagements/*
+!examples/scope/engagements/demo.yaml
+audit/
+targets/
+*.pem
+*.key
