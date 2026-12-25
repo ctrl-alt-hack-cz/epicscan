@@ -2,8 +2,9 @@
 import argparse
 import json
 import sys
+import subprocess
 from pathlib import Path
-from .compare import compare, fixture_labels, openai_reviewer
+from .compare import codex_reviewer, compare, fixture_labels, openai_reviewer
 
 
 def main():
@@ -12,6 +13,7 @@ def main():
     parser.add_argument("after", type=Path)
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--review", type=Path, help="provider-neutral decision JSON")
+    group.add_argument("--codex", action="store_true", help="request an OpenAI Codex review of aggregate counts")
     group.add_argument("--openai-model", help="explicitly send aggregate counts to OpenAI")
     args = parser.parse_args()
     try:
@@ -19,10 +21,12 @@ def main():
         if args.review:
             def reviewer(_counts):
                 return json.loads(args.review.read_text(encoding="utf-8"))
+        elif args.codex:
+            reviewer = codex_reviewer
         elif args.openai_model is not None:
             reviewer = openai_reviewer(args.openai_model)
         report = compare(fixture_labels(args.before), fixture_labels(args.after), reviewer)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+    except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         print(f"Unable to validate evidence or provider response ({type(exc).__name__})", file=sys.stderr)
         return 2
     print(json.dumps(report, indent=2))

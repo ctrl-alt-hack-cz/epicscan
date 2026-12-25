@@ -1,6 +1,9 @@
 """Evaluate the two planted labels in the synthetic greet fixture."""
 import json
 import os
+import subprocess
+import tempfile
+from pathlib import Path
 from collections import Counter
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -74,6 +77,44 @@ def validate_review(review):
         raise ValueError("invalid reviewer decision")
 
 
+SCHEMA = {
+    "type": "object",
+    "properties": {"verdict": {"type": "string", "enum": list(VERDICTS)},
+                   "reason": {"type": "string", "enum": list(REASONS)}},
+    "additionalProperties": False, "required": ["verdict", "reason"],
+}
+
+
+def validate_counts(counts):
+    if set(counts) != {"before", "after"}:
+        raise ValueError("invalid comparison")
+    for row in counts.values():
+        if set(row) != set(LABELS) or any(type(v) is not int or not 0 <= v <= 100
+                                         for v in row.values()):
+            raise ValueError("invalid counts")
+
+
+def codex_reviewer(counts):
+    """Ask the signed-in Codex CLI for a structured decision on six counts."""
+    validate_counts(counts)
+    prompt = ("Review synthetic test counts only. Do not call tools, read files, run commands, "
+              "or delegate. Require exactly one of each expected check and zero unclassified "
+              "in BOTH runs for pass/both_complete. Fail for missing or extra results. Treat "
+              "ambiguity as uncertain. Data: " + json.dumps(counts, sort_keys=True))
+    with tempfile.TemporaryDirectory() as work:
+        schema = Path(work) / "schema.json"
+        decision = Path(work) / "decision.json"
+        schema.write_text(json.dumps(SCHEMA), encoding="utf-8")
+        subprocess.run(["codex", "exec", "--ephemeral", "--no-subagents",
+                        "--skip-git-repo-check", "--sandbox", "read-only",
+                        "--output-schema", str(schema), "-o", str(decision), prompt],
+                       cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, check=True, timeout=120)
+        result = json.loads(decision.read_text(encoding="utf-8"))
+        validate_review(result)
+        return result
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
@@ -82,21 +123,10 @@ class NoRedirect(HTTPRedirectHandler):
 def openai_reviewer(model, *, transport=None):
     """Responses API adapter. The prompt contains six integer counts only."""
     def review(counts):
-        if set(counts) != {"before", "after"}:
-            raise ValueError("invalid comparison")
-        for row in counts.values():
-            if set(row) != set(LABELS) or any(type(v) is not int or not 0 <= v <= 100
-                                             for v in row.values()):
-                raise ValueError("invalid counts")
+        validate_counts(counts)
         key = os.environ.get("OPENAI_API_KEY")
         if not key or not model:
             raise ValueError("OpenAI configuration missing")
-        schema = {
-            "type": "object",
-            "properties": {"verdict": {"type": "string", "enum": list(VERDICTS)},
-                           "reason": {"type": "string", "enum": list(REASONS)}},
-            "additionalProperties": False, "required": ["verdict", "reason"],
-        }
         payload = {
             "model": model, "store": False,
             "instructions": ("Compare two synthetic test results. Pass with both_complete only "
@@ -104,7 +134,7 @@ def openai_reviewer(model, *, transport=None):
                              "Fail for missing or extra, uncertain for ambiguous data."),
             "input": json.dumps(counts, sort_keys=True),
             "text": {"format": {"type": "json_schema", "name": "fixture_review",
-                                "strict": True, "schema": schema}},
+                                "strict": True, "schema": SCHEMA}},
         }
         request = Request("https://api.openai.com/v1/responses", json.dumps(payload).encode(),
                           {"Content-Type": "application/json", "Authorization": "Bearer " + key})

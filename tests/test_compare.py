@@ -109,3 +109,31 @@ class ReaderTests(unittest.TestCase):
         got = load_rejected(self.root)
         self.assertEqual([x["id"] for x in got], ["REJ-001"])
         self.assertEqual(got[0]["arbiter_reasoning"], "")
+
+
+class ProviderTests(unittest.TestCase):
+    def test_schema_matches(self):
+        from epicscan.compare import SCHEMA
+        self.assertEqual(json.loads((Path(__file__).parents[1] / "review.schema.json").read_text()), SCHEMA)
+
+    @patch("epicscan.compare.subprocess.run")
+    def test_codex_contract(self, run):
+        from epicscan.compare import codex_reviewer
+
+        def respond(cmd, **kwargs):
+            self.assertIn("--ephemeral", cmd)
+            self.assertIn("read-only", cmd)
+            self.assertIn("--no-subagents", cmd)
+            self.assertNotIn("smoke.c", cmd[-1])
+            Path(cmd[cmd.index("-o") + 1]).write_text(json.dumps(OK))
+
+        run.side_effect = respond
+        self.assertTrue(compare(BOTH, BOTH, codex_reviewer)["passed"])
+        run.assert_called_once()
+
+    @patch("epicscan.compare.subprocess.run")
+    def test_no_free_text_to_codex(self, run):
+        from epicscan.compare import codex_reviewer
+        with self.assertRaises(ValueError):
+            codex_reviewer({"before": {"file": "arbitrary text"}, "after": {}})
+        run.assert_not_called()

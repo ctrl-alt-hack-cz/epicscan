@@ -32,13 +32,21 @@ python3 -B -m epicscan runs/before runs/after --review review.json
 
 A passing decision requires exactly one of each expected label and no unclassified items in **both** maps. Use a fresh decision for each comparison. Offline review files are operator supplied and are not authenticated. Python callers may instead pass a callable as the third argument to compare(before, after, reviewer). Only a passing decision and a passing deterministic comparison yield success.
 
+If your installed Codex CLI is already signed in, you can have OpenAI review counts without configuring a separate API key:
+
+```sh
+python3 -B -m epicscan runs/before runs/after --codex
+```
+
+This optional command uses an ephemeral read-only session in a fresh temporary directory. It supplies counts and a fixed decision schema, never the run directories. The CLI uses your account, local configuration and allowance. It is an independent check of the counts, not a second analysis of the source or of individual findings.
+
 For direct OpenAI validation, set OPENAI_API_KEY through your secret manager. Select a Responses API model supporting strict structured outputs.
 
 ```sh
 python3 -B -m epicscan runs/before runs/after --openai-model "$OPENAI_MODEL"
 ```
 
-Only this option makes an API request. It sends fixed instructions, the model selection, a decision schema and six integer counts. It does not send source code, paths, titles, reports or credentials in the prompt. Normal API charges may apply. The adapter requests store=false. Check your provider's retention terms. Tests use an in-memory transport.
+The direct adapter sends fixed instructions, the model selection, a decision schema and six integer counts. It does not send source code, paths, titles, reports or credentials in the prompt. Normal API charges may apply. The adapter requests store=false. Check your provider's retention terms. Tests use an in-memory transport.
 
 Exit status 0 means the checks passed, 1 means expectations were missed, and 2 means invalid evidence, arguments or review errors.
 
